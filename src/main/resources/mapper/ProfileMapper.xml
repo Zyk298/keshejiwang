@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.guo.easychat.mapper.ProfileMapper">
+
+    <!-- 动态更新用户资料 - 只更新非空字段 -->
+    <update id="updateSelective" parameterType="com.guo.easychat.entity.Profile">
+        UPDATE t_profile
+        <set>
+            <if test="nickname != null and nickname != ''">
+                nickname = #{nickname},
+            </if>
+            <if test="gender != null and gender != ''">
+                gender = #{gender},
+            </if>
+            <if test="dateOfBirth != null">
+                date_of_birth = #{dateOfBirth},
+            </if>
+            <if test="city != null">
+                city = #{city},
+            </if>
+            <if test="bio != null">
+                bio = #{bio},
+            </if>
+            <if test="photos != null">
+                photos = #{photos},
+            </if>
+            last_active_at = NOW()
+        </set>
+        WHERE user_id = #{userId}
+    </update>
+
+    <!-- 搜索用户 - 支持昵称/手机号/用户ID搜索 -->
+    <select id="searchUsers" resultType="com.guo.easychat.dto.ProfileDTO">
+        SELECT
+            p.user_id AS userId,
+            p.nickname,
+            JSON_UNQUOTE(JSON_EXTRACT(p.photos, '$[0]')) AS avatar,
+            p.gender,
+            p.date_of_birth AS dateOfBirth,
+            p.city,
+            p.bio
+        FROM t_profile p
+        INNER JOIN t_user u ON p.user_id = u.id
+        WHERE (
+            p.nickname LIKE CONCAT('%', #{keyword}, '%')
+            OR u.phone_number LIKE CONCAT('%', #{keyword}, '%')
+            OR p.user_id = #{keyword}
+        )
+        ORDER BY p.user_id
+        LIMIT #{offset}, #{limit}
+    </select>
+
+    <!-- 推荐好友 - 基于兴趣标签和城市 -->
+    <select id="findRecommendations" resultType="com.guo.easychat.dto.ProfileDTO">
+        SELECT DISTINCT
+            p.user_id AS userId,
+            p.nickname,
+            JSON_UNQUOTE(JSON_EXTRACT(p.photos, '$[0]')) AS avatar,
+            p.gender,
+            p.date_of_birth AS dateOfBirth,
+            p.city,
+            p.bio,
+            (
+                <!-- 计算共同兴趣数量 -->
+                SELECT COUNT(*)
+                FROM t_user_interest ui
+                WHERE ui.user_id = p.user_id
+                <if test="interestIds != null and interestIds.size() > 0">
+                    AND ui.interest_id IN
+                    <foreach collection="interestIds" item="id" open="(" separator="," close=")">
+                        #{id}
+                    </foreach>
+                </if>
+            ) AS commonInterests
+        FROM t_profile p
+        WHERE p.user_id != #{userId}
+        <!-- 排除已经是好友的用户 -->
+        AND NOT EXISTS (
+            SELECT 1 FROM t_friend f
+            WHERE f.user_id = #{userId} AND f.friend_id = p.user_id
+        )
+        <!-- 排除已发送请求的用户 -->
+        AND NOT EXISTS (
+            SELECT 1 FROM t_friend_request fr
+            WHERE fr.from_user_id = #{userId}
+            AND fr.to_user_id = p.user_id
+            AND fr.status = 'PENDING'
+        )
+        <!-- 优先推荐相同城市的用户 -->
+        <if test="city != null and city != ''">
+            AND (p.city = #{city} OR p.city IS NULL)
+        </if>
+        ORDER BY commonInterests DESC, p.user_id
+        LIMIT #{limit}
+    </select>
+
+</mapper>

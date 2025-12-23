@@ -1,0 +1,94 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.guo.easychat.mapper.MessageMapper">
+
+    <!-- 结果映射：消息DTO -->
+    <resultMap id="MessageDTOMap" type="com.guo.easychat.dto.MessageDTO">
+        <id property="id" column="id"/>
+        <result property="conversationId" column="conversation_id"/>
+        <result property="senderId" column="sender_id"/>
+        <result property="senderNickname" column="sender_nickname"/>
+        <result property="senderAvatar" column="sender_avatar"/>
+        <result property="receiverId" column="receiver_id"/>
+        <result property="receiverNickname" column="receiver_nickname"/>
+        <result property="receiverAvatar" column="receiver_avatar"/>
+        <result property="content" column="content"/>
+        <result property="messageType" column="message_type"/>
+        <result property="status" column="status"/>
+        <result property="createdAt" column="created_at"/>
+        <result property="isRead" column="is_read"/>
+    </resultMap>
+
+    <!-- 查询会话的消息列表 -->
+    <select id="findMessagesByConversationId" resultMap="MessageDTOMap">
+        SELECT
+            m.id,
+            m.conversation_id,
+            m.sender_id,
+            m.receiver_id,
+            m.content,
+            m.message_type,
+            m.status,
+            m.created_at,
+            
+            -- 发送者信息
+            p1.nickname AS sender_nickname,
+            JSON_UNQUOTE(JSON_EXTRACT(p1.photos, '$[0]')) AS sender_avatar,
+            
+            -- 接收者信息
+            p2.nickname AS receiver_nickname,
+            JSON_UNQUOTE(JSON_EXTRACT(p2.photos, '$[0]')) AS receiver_avatar,
+            
+            -- 是否已读
+            CASE WHEN m.status = 'READ' THEN true ELSE false END AS is_read
+            
+        FROM t_message m
+        
+        -- 关联发送者资料
+        LEFT JOIN t_profile p1 ON m.sender_id = p1.user_id
+        
+        -- 关联接收者资料
+        LEFT JOIN t_profile p2 ON m.receiver_id = p2.user_id
+        
+        WHERE m.conversation_id = #{conversationId}
+        
+        ORDER BY m.created_at ASC
+        
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+    <!-- 查询用户的离线消息 -->
+    <select id="findOfflineMessages" resultMap="MessageDTOMap">
+        SELECT
+            m.id,
+            m.conversation_id,
+            m.sender_id,
+            m.receiver_id,
+            m.content,
+            m.message_type,
+            m.status,
+            m.created_at,
+            
+            -- 发送者信息
+            p.nickname AS sender_nickname,
+            JSON_UNQUOTE(JSON_EXTRACT(p.photos, '$[0]')) AS sender_avatar,
+            
+            -- 是否已读
+            false AS is_read
+            
+        FROM t_message m
+        
+        -- 关联发送者资料
+        LEFT JOIN t_profile p ON m.sender_id = p.user_id
+        
+        WHERE m.receiver_id = #{userId}
+        AND m.status IN ('SENT', 'DELIVERED')
+        
+        ORDER BY m.created_at DESC
+        
+        LIMIT #{limit}
+    </select>
+
+</mapper>

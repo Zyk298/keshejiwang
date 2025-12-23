@@ -1,0 +1,91 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: easychat
+    # 文件上传配置
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 10MB
+      enabled: true
+  
+  # 数据源配置
+  datasource:
+    url: jdbc:mysql://localhost:3306/easychat?useUnicode=true&characterEncoding=utf8&useSSL=false&serverTimezone=Asia/Shanghai&allowPublicKeyRetrieval=true
+    username: root
+    password: Guovv001
+    driver-class-name: com.mysql.cj.jdbc.Driver
+  
+  # MyBatis 配置（使用注解方式，不再使用 XML Mapper）
+  mybatis:
+    mapper-locations: classpath:mapper/*.xml
+    type-aliases-package: com.guo.easychat.entity
+    configuration:
+      map-underscore-to-camel-case: true
+      log-impl: org.apache.ibatis.logging.stdout.StdOutImpl
+
+  
+  # Redis 配置
+  data:
+    redis:
+      host: 192.168.3.10
+      #host: 10.206.208.61
+      port: 6379
+      password: Guovv001
+      database: 2
+      timeout: 3000ms
+      lettuce:
+        pool:
+          max-active: 8
+          max-idle: 8
+          min-idle: 0
+          max-wait: -1ms
+
+# JWT 配置
+jwt:
+  secret: qMNgbCj5v0m7L8kP9rSt9WxY2ZaBcDeFgHiJkLmNoPqRsTuVwXyZ0123456789abc=
+  expiration: 86400000 # 24小时，单位：毫秒
+  refresh-expiration: 604800000 # 7天，单位：毫秒
+
+# 应用配置
+app:
+  # 验证码配置
+  captcha:
+    expire-time: 300 # 5分钟，单位：秒
+  # 密码重置配置
+  password-reset:
+    expire-time: 1800 # 30分钟，单位：秒
+
+
+
+# 文件存储配置
+file:
+  upload:
+    path: d:/uploads/easychat/
+    base-url: http://localhost:8080/uploads/
+
+logging:
+  level:
+    com.guo.easychat.mapper: DEBUG
+    org.apache.rocketmq: INFO
+
+# RocketMQ 配置
+rocketmq:
+  name-server: 10.206.208.61:9876
+  producer:
+    group: easychat-producer-group
+    send-message-timeout: 3000
+    retry-times-when-send-failed: 2
+    retry-times-when-send-async-failed: 2
+
+# 缓存配置
+cache:
+  # 好友关系缓存过期时间（秒）
+  friend-expire: 3600
+  # 会话关系缓存过期时间（秒）
+  conversation-expire: 1800
+  # 用户资料缓存过期时间（秒）
+  profile-expire: 3600
+

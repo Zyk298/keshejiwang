@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.guo.easychat.mapper.FriendRequestMapper">
+
+    <!-- 查询收到的好友请求（关联发起者资料） -->
+    <select id="findReceivedRequests" resultType="com.guo.easychat.dto.FriendRequestDTO">
+        SELECT
+            fr.id AS requestId,
+            fr.from_user_id AS fromUserId,
+            p.nickname AS fromNickname,
+            JSON_UNQUOTE(JSON_EXTRACT(p.photos, '$[0]')) AS fromAvatar,
+            p.gender AS fromGender,
+            p.city AS fromCity,
+            fr.message,
+            fr.status,
+            fr.created_at AS createdAt
+        FROM t_friend_request fr
+        INNER JOIN t_profile p ON fr.from_user_id = p.user_id
+        WHERE fr.to_user_id = #{userId}
+        <if test="status != null">
+            AND fr.status = #{status}
+        </if>
+        ORDER BY fr.created_at DESC
+    </select>
+
+    <!-- 查询发送的好友请求（关联接收者资料） -->
+    <select id="findSentRequests" resultType="com.guo.easychat.dto.FriendRequestDTO">
+        SELECT
+            fr.id AS requestId,
+            fr.to_user_id AS fromUserId,
+            p.nickname AS fromNickname,
+            JSON_UNQUOTE(JSON_EXTRACT(p.photos, '$[0]')) AS fromAvatar,
+            p.gender AS fromGender,
+            p.city AS fromCity,
+            fr.message,
+            fr.status,
+            fr.created_at AS createdAt
+        FROM t_friend_request fr
+        INNER JOIN t_profile p ON fr.to_user_id = p.user_id
+        WHERE fr.from_user_id = #{userId}
+        <if test="status != null">
+            AND fr.status = #{status}
+        </if>
+        ORDER BY fr.created_at DESC
+    </select>
+
+</mapper>

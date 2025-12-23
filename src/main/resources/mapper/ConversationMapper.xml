@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+
+<mapper namespace="com.guo.easychat.mapper.ConversationMapper">
+
+    <!-- 结果映射：会话DTO -->
+    <resultMap id="ConversationDTOMap" type="com.guo.easychat.dto.ConversationDTO">
+        <id property="id" column="id"/>
+        <result property="otherUserId" column="other_user_id"/>
+        <result property="otherUserNickname" column="other_user_nickname"/>
+        <result property="otherUserAvatar" column="other_user_avatar"/>
+        <result property="isOnline" column="is_online"/>
+        <result property="lastMessageContent" column="last_message_content"/>
+        <result property="lastMessageTime" column="last_message_time"/>
+        <result property="unreadCount" column="unread_count"/>
+        <result property="createdAt" column="created_at"/>
+    </resultMap>
+
+    <!-- 查询用户的会话列表 -->
+    <select id="findConversationsByUserId" resultMap="ConversationDTOMap">
+        SELECT
+            c.id,
+            c.created_at,
+            c.last_message_time,
+            
+            -- 获取对方用户ID
+            CASE
+                WHEN c.user1_id = #{userId} THEN c.user2_id
+                ELSE c.user1_id
+            END AS other_user_id,
+            
+            -- 获取对方用户昵称
+            CASE
+                WHEN c.user1_id = #{userId} THEN p2.nickname
+                ELSE p1.nickname
+            END AS other_user_nickname,
+            
+            -- 获取对方用户头像（photos的第一张）
+            CASE
+                WHEN c.user1_id = #{userId} THEN JSON_UNQUOTE(JSON_EXTRACT(p2.photos, '$[0]'))
+                ELSE JSON_UNQUOTE(JSON_EXTRACT(p1.photos, '$[0]'))
+            END AS other_user_avatar,
+            
+            -- 最后一条消息内容
+            m.content AS last_message_content,
+            
+            -- 未读消息数
+            COALESCE(cm.unread_count, 0) AS unread_count,
+            
+            -- 在线状态（暂时设为 false，后续通过 Redis 获取）
+            false AS is_online
+            
+        FROM t_conversation c
+        
+        -- 关联用户1的资料
+        LEFT JOIN t_profile p1 ON c.user1_id = p1.user_id
+        
+        -- 关联用户2的资料
+        LEFT JOIN t_profile p2 ON c.user2_id = p2.user_id
+        
+        -- 关联最后一条消息
+        LEFT JOIN t_message m ON c.last_message_id = m.id
+        
+        -- 关联会话成员（获取未读数）
+        LEFT JOIN t_conversation_member cm ON c.id = cm.conversation_id AND cm.user_id = #{userId}
+        
+        WHERE c.user1_id = #{userId} OR c.user2_id = #{userId}
+        
+        ORDER BY c.last_message_time DESC
+        
+        LIMIT #{limit} OFFSET #{offset}
+    </select>
+
+</mapper>
