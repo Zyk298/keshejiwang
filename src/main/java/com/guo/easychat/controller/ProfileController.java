@@ -4,11 +4,14 @@ import com.guo.easychat.dto.ApiResponse;
 import com.guo.easychat.dto.ProfileDTO;
 import com.guo.easychat.dto.UpdateProfileRequest;
 import com.guo.easychat.service.ProfileService;
+import com.guo.easychat.service.UserService;
 import com.guo.easychat.util.UserContext;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.multipart.MultipartFile;
+
+import java.util.Map;
 
 /**
  * 用户资料控制器
@@ -19,6 +22,7 @@ import org.springframework.web.multipart.MultipartFile;
 public class ProfileController {
 
     private final ProfileService profileService;
+    private final UserService userService;
 
     /**
      * 获取当前用户资料
@@ -28,6 +32,20 @@ public class ProfileController {
         Long userId = UserContext.getUserId();
         ProfileDTO profile = profileService.getProfile(userId);
         return ApiResponse.success("获取成功", profile);
+    }
+    
+    /**
+     * 获取当前用户的账号信息
+     */
+    @GetMapping("/me/account")
+    public ApiResponse<Map<String, String>> getMyAccount() {
+        Long userId = UserContext.getUserId();
+        return userService.findById(userId)
+                .map(user -> {
+                    String account = user.getPhoneNumber() != null ? user.getPhoneNumber() : user.getEmail();
+                    return ApiResponse.success("获取成功", Map.of("account", account != null ? account : ""));
+                })
+                .orElse(ApiResponse.error(404, "用户不存在"));
     }
 
     /**

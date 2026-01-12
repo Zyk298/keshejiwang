@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EasyChat - Profile Setup</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+</head>
+<body class="setup-page">
+    <div class="setup-container">
+        <div class="setup-header">
+            <h1>Create Your Profile</h1>
+            <p>This information will be visible to your friends and potential connections.</p>
+        </div>
+
+        <form id="profileForm">
+            <div class="profile-main-grid">
+                <!-- Avatar Section -->
+                <div class="avatar-upload-section">
+                    <label for="avatarInput" class="avatar-uploader">
+                        <img id="avatarPreview" src="https://via.placeholder.com/150/E9ECEF/868E96?text=Upload" alt="Avatar">
+                        <span>Change Avatar</span>
+                    </label>
+                    <input type="file" id="avatarInput" name="avatarFile" accept="image/*" class="hidden">
+                </div>
+
+                <!-- Form Fields Section -->
+                <div class="form-fields-section">
+                    <div class="form-group">
+                        <label for="nickname">Nickname*</label>
+                        <input type="text" id="nickname" name="nickname" required placeholder="e.g. John Doe">
+                    </div>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="gender">Gender</label>
+                            <select id="gender" name="gender">
+                                <option value="MALE">Male</option>
+                                <option value="FEMALE">Female</option>
+                                <option value="OTHER">Other</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="dateOfBirth">Date of Birth</label>
+                            <input type="date" id="dateOfBirth" name="dateOfBirth">
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label for="city">City</label>
+                        <input type="text" id="city" name="city" placeholder="e.g. New York">
+                    </div>
+                     <div class="form-group">
+                        <label for="bio">Bio</label>
+                        <textarea id="bio" name="bio" rows="3" placeholder="Tell everyone a little about yourself..."></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-group interests-section">
+                <label>Your Interests</label>
+                <p class="subtitle">Select a few topics you're passionate about.</p>
+                <div class="interests-container" id="interestsContainer">
+                    <!-- Interest tags will be injected by JS -->
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-submit-profile">Complete Profile</button>
+        </form>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/toastify-js"></script>
+    <script src="js/config.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/profile-setup.js"></script>
+</body>
+</html>

@@ -105,4 +105,66 @@ public class FileServiceImpl implements FileService {
             throw new BusinessException(400, "只支持 JPG、PNG、GIF、WEBP 格式的图片");
         }
     }
+
+    @Override
+    public String uploadGeneralFile(MultipartFile file, String directory) {
+        // 验证文件
+        validateGeneralFile(file);
+
+        try {
+            // 创建目录
+            String dirPath = uploadPath + directory + "/";
+            File dir = new File(dirPath);
+            if (!dir.exists()) {
+                dir.mkdirs();
+            }
+
+            // 生成唯一文件名（保留原始文件名）
+            String originalFilename = file.getOriginalFilename();
+            String extension = originalFilename != null && originalFilename.contains(".") 
+                ? originalFilename.substring(originalFilename.lastIndexOf(".")) 
+                : "";
+            String filename = UUID.randomUUID().toString() + extension;
+
+            // 保存文件
+            Path filePath = Paths.get(dirPath + filename);
+            Files.write(filePath, file.getBytes());
+
+            // 返回访问URL
+            String fileUrl = baseUrl + directory + "/" + filename;
+            log.info("文件上传成功: {}", fileUrl);
+            return fileUrl;
+
+        } catch (IOException e) {
+            log.error("文件上传失败", e);
+            throw new BusinessException(500, "文件上传失败");
+        }
+    }
+
+    @Override
+    public void validateGeneralFile(MultipartFile file) {
+        if (file == null || file.isEmpty()) {
+            throw new BusinessException(400, "文件不能为空");
+        }
+
+        // 检查文件大小（最大 50MB）
+        if (file.getSize() > 50 * 1024 * 1024) {
+            throw new BusinessException(400, "文件大小不能超过 50MB");
+        }
+
+        // 检查文件名
+        String originalFilename = file.getOriginalFilename();
+        if (originalFilename == null || originalFilename.trim().isEmpty()) {
+            throw new BusinessException(400, "文件名无效");
+        }
+
+        // 检查危险文件扩展名
+        String extension = originalFilename.substring(originalFilename.lastIndexOf(".") + 1).toLowerCase();
+        String[] dangerousExtensions = {"exe", "bat", "cmd", "com", "pif", "scr", "vbs", "js", "jar"};
+        for (String dangerous : dangerousExtensions) {
+            if (extension.equals(dangerous)) {
+                throw new BusinessException(400, "不允许上传可执行文件");
+            }
+        }
+    }
 }

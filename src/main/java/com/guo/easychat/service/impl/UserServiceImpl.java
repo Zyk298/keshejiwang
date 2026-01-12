@@ -100,6 +100,23 @@ public class UserServiceImpl implements UserService {
         userMapper.deleteById(userId);
     }
 
+    @Override
+    public List<User> getAllUsers() {
+        return userMapper.findAll();
+    }
+
+    @Override
+    @Transactional
+    public void updateUserStatus(Long userId, UserStatus status) {
+        User user = userMapper.findById(userId);
+        if (user == null) {
+            throw new BusinessException(404, "用户不存在");
+        }
+        user.setStatus(status);
+        // 更新时间由 AOP 自动填充
+        userMapper.update(user);
+    }
+
     /**
      * 验证账号格式
      */
@@ -113,6 +130,11 @@ public class UserServiceImpl implements UserService {
      * 根据账号获取用户
      */
     private User getUserByAccount(String account) {
+        // 特殊处理 SuperAdmin 账号（写死的管理员账号）
+        if ("SuperAdmin".equals(account)) {
+            return userMapper.findByEmail(account);
+        }
+        
         if (accountValidator.isPhoneNumber(account)) {
             return userMapper.findByPhoneNumber(account);
         } else if (accountValidator.isEmail(account)) {

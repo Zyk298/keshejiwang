@@ -5,10 +5,7 @@ import com.guo.easychat.entity.*;
 import com.guo.easychat.exception.BusinessException;
 import com.guo.easychat.mapper.ConversationMemberMapper;
 import com.guo.easychat.mapper.MessageMapper;
-import com.guo.easychat.service.CacheService;
-import com.guo.easychat.service.ConversationService;
-import com.guo.easychat.service.MessageQueueService;
-import com.guo.easychat.service.MessageService;
+import com.guo.easychat.service.*;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -30,6 +27,7 @@ public class MessageServiceImpl implements MessageService {
     private final ConversationService conversationService;
     private final CacheService cacheService;
     private final MessageQueueService messageQueueService;
+    private final WebSocketService webSocketService;
 
     @Override
     @Transactional
@@ -64,6 +62,9 @@ public class MessageServiceImpl implements MessageService {
         cacheService.incrementUnreadCount(receiverId, conversation.getId(), 1);
         // 删除总未读数缓存，下次查询时重新计算
         cacheService.deleteTotalUnreadCountCache(receiverId);
+
+        // 8. 通过 WebSocket 实时推送消息
+        webSocketService.sendToUser(receiverId, "/queue/messages", message);
 
         log.info("用户 {} 向用户 {} 发送消息, 会话ID: {}, 消息ID: {}",
                 senderId, receiverId, conversation.getId(), message.getId());

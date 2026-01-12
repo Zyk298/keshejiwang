@@ -2,7 +2,9 @@ package com.guo.easychat.service;
 
 import com.guo.easychat.dto.ProfileDTO;
 import com.guo.easychat.entity.User;
+import com.guo.easychat.entity.UserStatus;
 
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -45,5 +47,14 @@ public interface UserService {
      */
     void deleteAccount(Long userId);
 
+    /**
+     * 获取所有用户（用于管理员）
+     */
+    List<User> getAllUsers();
+
+    /**
+     * 更新用户状态（用于管理员冻结/解冻账户）
+     */
+    void updateUserStatus(Long userId, UserStatus status);
 
 }

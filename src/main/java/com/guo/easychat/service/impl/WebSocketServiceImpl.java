@@ -66,11 +66,8 @@ public class WebSocketServiceImpl implements WebSocketService {
 
     @Override
     public void sendToUser(Long userId, String destination, Object payload) {
-        if (!isUserOnline(userId)) {
-            log.debug("用户 {} 不在线，无法发送消息", userId);
-            return;
-        }
-
+        // Removed explicit isUserOnline check to avoid synchronization issues.
+        // Spring's messagingTemplate handles routing, so if no session exists, it just won't be delivered.
         try {
             // 使用 SimpMessagingTemplate 发送消息给指定用户
             // destination 会自动加上 /user/{userId} 前缀

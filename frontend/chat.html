@@ -1,0 +1,262 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>EasyChat</title>
+    <link rel="stylesheet" href="css/style.css">
+    <!-- WebSocket Libraries -->
+    <script src="https://cdn.jsdelivr.net/npm/sockjs-client@1/dist/sockjs.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/stomp.js/2.3.3/stomp.min.js"></script>
+    <!-- Toastify -->
+    <link rel="stylesheet" type="text/css" href="https://cdn.jsdelivr.net/npm/toastify-js/src/toastify.min.css">
+    <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/toastify-js"></script>
+</head>
+<body>
+    <div class="main-layout">
+        <!-- Top Navigation -->
+        <nav class="top-nav">
+            <div class="nav-brand">EasyChat</div>
+            <div class="nav-links" id="mainNavLinks">
+                <div class="nav-item active" data-view="chats">聊天</div>
+                <div class="nav-item" data-view="discover">发现</div>
+                <div class="nav-item" data-view="profile">个人资料</div>
+                <div class="nav-item" data-view="authorization" id="authNavItem" style="display: none;">授权管理</div>
+            </div>
+            <div class="nav-user">
+                <div class="nav-avatar" id="currentUserAvatar">U</div>
+                <span id="currentUserName">User</span>
+                <button id="logoutBtn" style="background: none; border: none; color: #666; cursor: pointer; margin-left: 10px;">Logout</button>
+            </div>
+        </nav>
+
+        <!-- Content Area -->
+        <div class="content-area">
+            
+            <!-- View: Chats -->
+            <div class="view-section active" id="chats-view">
+                <div class="chat-view-container">
+                    <!-- Sidebar -->
+                    <div class="sidebar">
+                        <div class="tabs">
+                            <button class="tab-btn active" id="tabConversations">聊天 <span class="badge hidden" id="chatsBadge">0</span></button>
+                            <button class="tab-btn" id="tabFriends">联系人</button>
+                            <button class="tab-btn" id="tabRequests">好友申请 <span class="badge hidden" id="requestsBadge">0</span></button>
+                        </div>
+                        <div class="list-container" id="listContainer">
+                            <!-- List items injected here -->
+                        </div>
+                        <div id="loadingSpinner" class="spinner hidden"></div>
+                    </div>
+
+                    <!-- Chat Area -->
+                    <div class="chat-area">
+                        <div class="chat-header">
+                            <h3 id="chatTitle">Select a chat to start messaging</h3>
+                            <span id="chatStatus" class="item-status" style="margin-left: 10px;"></span>
+                        </div>
+                        <div class="messages" id="messagesContainer">
+                            <div class="empty-state">
+                                <p>No messages yet.</p>
+                            </div>
+                        </div>
+                        <div class="input-area hidden" id="inputArea">
+                            <div class="input-toolbar">
+                                <button id="fileBtn" class="toolbar-btn" title="发送文件">📎</button>
+                                <button id="imageBtn" class="toolbar-btn" title="发送图片">🖼️</button>
+                                <input type="file" id="fileInput" style="display: none;" multiple>
+                                <input type="file" id="imageInput" style="display: none;" accept="image/*">
+                            </div>
+                            <div class="input-wrapper">
+                                <input type="text" id="messageInput" placeholder="Type a message...">
+                                <button id="sendBtn">Send</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- View: Discover -->
+            <div class="view-section" id="discover-view">
+                <div class="discover-container">
+                    <div class="search-bar">
+                        <input type="text" id="discoverSearch" placeholder="Search by name, city, or interest...">
+                        <button class="btn" id="discoverBtn">Search</button>
+                    </div>
+                    
+                    <!-- Search Results Section -->
+                    <div id="searchResultsSection" class="hidden">
+                        <h4 style="margin-bottom: 1rem; color: #666;">Search Results</h4>
+                        <div class="user-grid" id="discoverGrid"></div>
+                    </div>
+
+                    <!-- Recommendations Section -->
+                    <div id="recommendationsSection" class="hidden" style="margin-bottom: 2rem;">
+                        <h4 style="margin-bottom: 1rem; color: #666;">People you might know</h4>
+                        <div class="user-grid" id="recommendationsGrid"></div>
+                        <hr style="border: 0; border-top: 1px solid #eee; margin: 2rem 0;">
+                    </div>
+
+                    <div class="empty-state hidden" id="discoverEmptyState" style="grid-column: 1/-1;">
+                        Enter a keyword to find friends!
+                    </div>
+                </div>
+            </div>
+
+            <!-- View: Profile -->
+            <div class="view-section" id="profile-view">
+                <div class="profile-view-container">
+                    <div class="profile-header">
+                        <div class="profile-large-avatar" id="profileAvatar">U</div>
+                        <div class="profile-info">
+                            <h2 id="profileName">User Name</h2>
+                            <p id="profileBio">No bio yet.</p>
+                        </div>
+                        <div style="margin-left: auto; display: flex; gap: 0.5rem;">
+                            <button class="btn" onclick="window.location.href='profile-setup.html'" style="width: auto;">Edit Profile</button>
+                            <button class="btn" id="settingsBtn" style="width: auto; background: var(--text-muted-color);">Settings</button>
+                        </div>
+                    </div>
+
+                    <div class="profile-details-card">
+                        <h4>Details</h4>
+                        <div class="profile-details">
+                            <div class="form-group">
+                                <label>Location</label>
+                                <div id="profileCity" class="detail-value">Unknown</div>
+                            </div>
+                            <div class="form-group">
+                                <label>Interests</label>
+                                <div id="profileInterests" class="card-tags">
+                                    <!-- Tags injected here -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Settings Section -->
+                    <div class="profile-details-card hidden" id="settingsSection">
+                        <h4>个人设置</h4>
+                        <div class="profile-details">
+                            <div class="form-group">
+                                <label>消息通知</label>
+                                <select id="notificationSetting" class="form-group select">
+                                    <option value="all">所有通知</option>
+                                    <option value="mentions">仅提及</option>
+                                    <option value="none">关闭</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>消息声音</label>
+                                <select id="soundSetting" class="form-group select">
+                                    <option value="on">开启</option>
+                                    <option value="off">关闭</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>自动下载文件</label>
+                                <select id="autoDownloadSetting" class="form-group select">
+                                    <option value="on">开启</option>
+                                    <option value="off">关闭</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>主题</label>
+                                <select id="themeSetting" class="form-group select">
+                                    <option value="light">浅色</option>
+                                    <option value="dark">深色</option>
+                                    <option value="auto">自动</option>
+                                </select>
+                            </div>
+                            <button class="btn" id="saveSettingsBtn" style="width: 100%; margin-top: 1rem;">保存设置</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- View: Authorization Management (Only for SuperAdmin) -->
+            <div class="view-section" id="authorization-view">
+                <div class="authorization-container">
+                    <div class="authorization-header">
+                        <h2>授权管理</h2>
+                        <p class="subtitle">管理系统角色和权限</p>
+                    </div>
+
+                    <!-- Tabs -->
+                    <div class="auth-tabs">
+                        <button class="auth-tab-btn active" data-tab="roles">角色管理</button>
+                        <button class="auth-tab-btn" data-tab="user-roles">用户角色</button>
+                    </div>
+
+                    <!-- Roles Tab (用户账户管理：冻结/解冻) -->
+                    <div class="auth-tab-content active" id="roles-tab">
+                        <div class="auth-section-header">
+                            <h3>用户账户管理</h3>
+                            <button class="btn" id="refreshRolesBtn">刷新</button>
+                        </div>
+                        <div class="auth-table-container">
+                            <table class="auth-table">
+                                <thead>
+                                    <tr>
+                                        <th>用户ID</th>
+                                        <th>账号</th>
+                                        <th>状态</th>
+                                        <th>创建时间</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="rolesTableBody">
+                                    <tr><td colspan="5" class="empty-state">加载中...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <!-- User Roles Tab -->
+                    <div class="auth-tab-content" id="user-roles-tab">
+                        <div class="auth-section-header">
+                            <h3>用户角色分配</h3>
+                            <button class="btn" id="refreshUsersBtn">刷新用户列表</button>
+                        </div>
+                        
+                        <!-- 用户列表 -->
+                        <div class="auth-table-container" style="margin-bottom: 2rem;">
+                            <table class="auth-table">
+                                <thead>
+                                    <tr>
+                                        <th>用户ID</th>
+                                        <th>账号</th>
+                                        <th>状态</th>
+                                        <th>创建时间</th>
+                                        <th>操作</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="usersTableBody">
+                                    <tr><td colspan="5" class="empty-state">加载中...</td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                        
+                        <!-- 选中用户的角色管理 -->
+                        <div id="selectedUserSection" style="display: none;">
+                            <div class="auth-section-header">
+                                <h3 id="selectedUserName">用户角色管理</h3>
+                                <button class="btn" id="refreshUserRolesBtn">刷新角色</button>
+                            </div>
+                            <div id="userRolesContent">
+                                <div class="empty-state">加载中...</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script src="js/config.js"></script>
+    <script src="js/api.js"></script>
+    <script src="js/chat.js"></script>
+    <script src="js/authorization.js"></script>
+</body>
+</html>

@@ -29,4 +29,20 @@ public interface FileService {
      * @param file 文件
      */
     void validateImageFile(MultipartFile file);
+
+    /**
+     * 上传通用文件（支持各种文件类型）
+     * 
+     * @param file      文件
+     * @param directory 目录（如 "files", "documents"）
+     * @return 文件访问URL
+     */
+    String uploadGeneralFile(MultipartFile file, String directory);
+
+    /**
+     * 验证通用文件
+     * 
+     * @param file 文件
+     */
+    void validateGeneralFile(MultipartFile file);
 }

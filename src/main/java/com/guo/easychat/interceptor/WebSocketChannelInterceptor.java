@@ -31,9 +31,15 @@ public class WebSocketChannelInterceptor implements ChannelInterceptor {
 
             // 处理连接命令
             if (StompCommand.CONNECT.equals(command)) {
-                Principal user = accessor.getUser();
-                if (user != null) {
-                    log.info("STOMP CONNECT: 用户 {} 连接", user.getName());
+                // 从 Session Attributes 中获取 userId (由 HandshakeInterceptor 设置)
+                Object userIdObj = accessor.getSessionAttributes().get("userId");
+                if (userIdObj != null) {
+                    String userId = userIdObj.toString();
+                    Principal principal = () -> userId;
+                    accessor.setUser(principal);
+                    log.info("STOMP CONNECT: 用户 {} 连接 (Principal 已设置)", userId);
+                } else {
+                    log.warn("STOMP CONNECT: 未找到 userId, 连接可能是匿名的");
                 }
             }
 

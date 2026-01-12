@@ -4,11 +4,14 @@ import com.guo.easychat.dto.ApiResponse;
 import com.guo.easychat.dto.MessageDTO;
 import com.guo.easychat.dto.SendMessageRequest;
 import com.guo.easychat.entity.Message;
+import com.guo.easychat.service.FileService;
 import com.guo.easychat.service.MessageService;
 import com.guo.easychat.util.UserContext;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.multipart.MultipartFile;
 
 import java.util.List;
 import java.util.Map;
@@ -22,6 +25,8 @@ import java.util.Map;
 public class MessageController {
 
     private final MessageService messageService;
+    private final FileService fileService;
+    private final ObjectMapper objectMapper;
 
     /**
      * 获取会话的消息列表
@@ -109,5 +114,49 @@ public class MessageController {
         Long userId = UserContext.getUserId();
         List<MessageDTO> messages = messageService.getOfflineMessages(userId, limit);
         return ApiResponse.success("获取成功", messages);
+    }
+
+    /**
+     * 上传文件（用于消息发送）
+     */
+    @PostMapping("/upload")
+    public ApiResponse<Map<String, Object>> uploadFile(@RequestParam("file") MultipartFile file) {
+        String fileUrl = fileService.uploadGeneralFile(file, "messages");
+        String fileName = file.getOriginalFilename();
+        long fileSize = file.getSize();
+        String contentType = file.getContentType();
+        
+        // 判断文件类型
+        String messageType = "FILE";
+        if (fileName != null) {
+            String extension = fileName.substring(fileName.lastIndexOf(".") + 1).toLowerCase();
+            if (extension.matches("jpg|jpeg|png|gif|webp|bmp")) {
+                messageType = "IMAGE";
+            }
+        }
+
+        // 构造“可直接发送的消息内容”，用于 FILE/IMAGE 消息保存到 DB 并实时推送
+        // 前端会解析该 JSON，从而在接收方也能展示文件名/大小，并用正确的文件名下载
+        String messageContent;
+        try {
+            messageContent = objectMapper.writeValueAsString(Map.of(
+                    "url", fileUrl,
+                    "name", fileName != null ? fileName : "未知文件",
+                    "size", fileSize,
+                    "contentType", contentType != null ? contentType : ""
+            ));
+        } catch (Exception e) {
+            // 兜底：序列化失败时退回到旧行为，仅发送 URL
+            messageContent = fileUrl;
+        }
+        
+        return ApiResponse.success("上传成功", Map.of(
+            "fileUrl", fileUrl,
+            "fileName", fileName != null ? fileName : "未知文件",
+            "fileSize", fileSize,
+            "messageType", messageType,
+            // 新增字段：前端应优先用它作为 /app/chat.sendMessage 的 content
+            "content", messageContent
+        ));
     }
 }

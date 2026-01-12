@@ -50,29 +50,7 @@ public class WebSocketController {
                     request.getContent(),
                     request.getMessageType() != null ? request.getMessageType().name() : "TEXT");
 
-            // 3. 构建消息DTO（简化版，实际应该查询完整信息）
-            MessageDTO messageDTO = new MessageDTO();
-            messageDTO.setId(message.getId());
-            messageDTO.setConversationId(message.getConversationId());
-            messageDTO.setSenderId(message.getSenderId());
-            messageDTO.setReceiverId(message.getReceiverId());
-            messageDTO.setContent(message.getContent());
-            messageDTO.setMessageType(message.getMessageType());
-            messageDTO.setStatus(message.getStatus());
-            messageDTO.setCreatedAt(message.getCreatedAt());
-
-            // 4. 如果接收者在线，推送消息
-            if (webSocketService.isUserOnline(request.getReceiverId())) {
-                webSocketService.sendToUser(
-                        request.getReceiverId(),
-                        "/queue/messages",
-                        messageDTO);
-                log.info("消息已推送给在线用户 {}", request.getReceiverId());
-            } else {
-                log.info("用户 {} 不在线，消息已保存为离线消息", request.getReceiverId());
-            }
-
-            // 5. 给发送者发送确认
+            // 3. 给发送者发送确认
             Map<String, Object> confirmation = new HashMap<>();
             confirmation.put("messageId", message.getId());
             confirmation.put("status", "sent");

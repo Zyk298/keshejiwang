@@ -5,6 +5,8 @@ import com.guo.easychat.entity.User;
 import com.guo.easychat.util.OperationType;
 import org.apache.ibatis.annotations.*;
 
+import java.util.List;
+
 /**
  * 用户 Mapper 接口
  */
@@ -16,6 +18,14 @@ public interface UserMapper {
          */
         @Select("SELECT id, phone_number, email, password_hash, status, created_at, updated_at " +
                         "FROM t_user WHERE id = #{id}")
+        @Results({
+                        @Result(property = "phoneNumber", column = "phone_number"),
+                        @Result(property = "email", column = "email"),
+                        @Result(property = "passwordHash", column = "password_hash"),
+                        @Result(property = "status", column = "status"),
+                        @Result(property = "createdAt", column = "created_at"),
+                        @Result(property = "updatedAt", column = "updated_at")
+        })
         User findById(@Param("id") Long id);
 
         /**
@@ -38,6 +48,14 @@ public interface UserMapper {
          */
         @Select("SELECT id, phone_number, email, password_hash, status, created_at, updated_at " +
                         "FROM t_user WHERE email = #{email}")
+        @Results({
+                        @Result(property = "phoneNumber", column = "phone_number"),
+                        @Result(property = "email", column = "email"),
+                        @Result(property = "passwordHash", column = "password_hash"),
+                        @Result(property = "status", column = "status"),
+                        @Result(property = "createdAt", column = "created_at"),
+                        @Result(property = "updatedAt", column = "updated_at")
+        })
         User findByEmail(@Param("email") String email);
 
         /**
@@ -72,4 +90,18 @@ public interface UserMapper {
          */
         @Delete("DELETE FROM t_user WHERE id = #{id}")
         int deleteById(@Param("id") Long id);
+
+        /**
+         * 获取所有用户（不包含密码哈希）
+         */
+        @Select("SELECT id, phone_number, email, status, created_at, updated_at " +
+                        "FROM t_user ORDER BY id")
+        @Results({
+                        @Result(property = "phoneNumber", column = "phone_number"),
+                        @Result(property = "email", column = "email"),
+                        @Result(property = "status", column = "status"),
+                        @Result(property = "createdAt", column = "created_at"),
+                        @Result(property = "updatedAt", column = "updated_at")
+        })
+        List<User> findAll();
 }

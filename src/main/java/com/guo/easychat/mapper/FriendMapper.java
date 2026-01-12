@@ -13,7 +13,7 @@ import java.util.List;
 public interface FriendMapper {
 
     /**
-     * 插入好友关系
+     * 添加好友关系
      *
      * @param friend 好友关系
      */
@@ -42,17 +42,17 @@ public interface FriendMapper {
     void updateRemark(@Param("userId") Long userId, @Param("friendId") Long friendId, @Param("remark") String remark);
 
     /**
-     * 检查是否是好友
+     * 检查是否为好友
      *
      * @param userId   用户ID
      * @param friendId 好友ID
-     * @return 是否是好友（1=是，0=否）
+     * @return 如果是好友则返回1，否则返回0
      */
-    @Select("SELECT COUNT(*) FROM t_friend WHERE user_id = #{userId} AND friend_id = #{friendId}")
+    @Select("SELECT COUNT(*) FROM t_friend WHERE user_id = #{userId} AND friend_id = #{friendId}")        
     int isFriend(@Param("userId") Long userId, @Param("friendId") Long friendId);
 
     /**
-     * 查询好友列表（关联用户资料）
+     * 查找指定用户的好友列表（复杂查询 - XML实现）
      *
      * @param userId 用户ID
      * @return 好友列表

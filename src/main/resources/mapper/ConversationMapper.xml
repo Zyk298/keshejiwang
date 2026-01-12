@@ -42,8 +42,19 @@
                 ELSE JSON_UNQUOTE(JSON_EXTRACT(p1.photos, '$[0]'))
             END AS other_user_avatar,
             
-            -- 最后一条消息内容
-            m.content AS last_message_content,
+            -- 最后一条消息内容（兼容文件/图片等类型，避免直接展示 JSON 或 URL）
+            CASE
+                WHEN m.message_type = 'IMAGE' THEN '[图片]'
+                WHEN m.message_type = 'VOICE' THEN '[语音]'
+                WHEN m.message_type = 'FILE' THEN CONCAT('[文件] ', 
+                    CASE 
+                        WHEN JSON_VALID(m.content) THEN COALESCE(JSON_UNQUOTE(JSON_EXTRACT(m.content, '$.name')), '文件')
+                        ELSE '文件'
+                    END
+                )
+                WHEN m.message_type = 'SYSTEM' THEN '[系统消息]'
+                ELSE m.content
+            END AS last_message_content,
             
             -- 未读消息数
             COALESCE(cm.unread_count, 0) AS unread_count,

@@ -1,13 +1,10 @@
 package com.guo.easychat.mapper;
 
-import com.guo.easychat.annotation.AutoFill;
 import com.guo.easychat.dto.ProfileDTO;
 import com.guo.easychat.entity.Profile;
 import org.apache.ibatis.annotations.*;
 
 import java.util.List;
-
-import static com.guo.easychat.util.OperationType.INSERT;
 
 /**
  * 用户资料 Mapper
@@ -30,7 +27,7 @@ public interface ProfileMapper {
         /**
          * 插入用户资料（简单插入 - 注解）
          */
-        @Insert("INSERT INTO t_profile (user_id, nickname, gender, date_of_birth, city, bio, photos) " +
+        @Insert("INSERT INTO t_profile (user_id, nickname, gender, date_of_birth, city, bio, photos) " +  
                         "VALUES (#{userId}, #{nickname}, #{gender}, #{dateOfBirth}, #{city}, #{bio}, #{photos})")
         @Options(useGeneratedKeys = true, keyProperty = "id")
         int insert(Profile profile);

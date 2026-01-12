@@ -37,11 +37,11 @@ public class WebMvcConfig implements WebMvcConfigurer {
     @Override
     public void addCorsMappings(CorsRegistry registry) {
         registry.addMapping("/**")
-                .allowedOrigins("*") // 生产环境应该配置具体的域名
+                .allowedOriginPatterns("*") // Use patterns for more flexible origin matching
                 .allowedMethods("GET", "POST", "PUT", "DELETE", "OPTIONS")
                 .allowedHeaders("*")
                 .exposedHeaders("Authorization", "Refresh-Token")
-                .allowCredentials(false)
+                .allowCredentials(true) // Allow credentials
                 .maxAge(3600);
     }
 }
